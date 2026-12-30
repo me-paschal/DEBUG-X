@@ -28,7 +28,7 @@ app.use(session({
 
 // Static files
 app.use(express.static(path.join(__dirname, 'public')));
-app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
+// app.use('/uploads', express.static(path.join(__dirname, 'uploads'))); // disabled until uploads folder is created
 
 // ── ROUTES ──
 app.use('/api/auth', authRoutes);
