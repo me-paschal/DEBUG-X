@@ -51,6 +51,9 @@ function uploadSingle(req, res, next) {
  
 // ── NODEMAILER TRANSPORTER ──
 const resend = new Resend(process.env.RESEND_API_KEY);
+if (!process.env.RESEND_API_KEY) {
+  throw new Error('RESEND_API_KEY environment variable is required');
+}
 
 // ── MIDDLEWARE: require login ──
 function requireAuth(req, res, next) {
@@ -79,7 +82,7 @@ router.post('/', requireAuth, uploadSingle, async (req, res) => {
     const bug = await Bug.create({
       title,
       description,
-      category: category || 'other',
+      category: (category || 'other').toLowerCase(),
       file: req.file ? req.file.path : null,
       submittedBy: user.email,
       userId: user._id
@@ -101,7 +104,7 @@ router.post('/', requireAuth, uploadSingle, async (req, res) => {
           <div style="background:#0f1520;border:1px solid rgba(59,130,246,0.15);border-radius:12px;padding:24px;margin-bottom:20px">
             <table style="width:100%;border-collapse:collapse">
               <tr><td style="padding:8px 0;color:#64748b;font-size:13px;width:140px">Title</td><td style="padding:8px 0;color:white;font-weight:600">${title}</td></tr>
-              <tr><td style="padding:8px 0;color:#64748b;font-size:13px">Category</td><td style="padding:8px 0;color:#60a5fa">${category || 'other'}</td></tr>
+              <tr><td style="padding:8px 0;color:#64748b;font-size:13px">Category</td><td style="padding:8px 0;color:#60a5fa">${(category || 'other').toLowerCase()}</td></tr>
               <tr><td style="padding:8px 0;color:#64748b;font-size:13px">Submitted By</td><td style="padding:8px 0;color:white">${user.name} (${user.email})</td></tr>
               <tr><td style="padding:8px 0;color:#64748b;font-size:13px;vertical-align:top">Description</td><td style="padding:8px 0;color:#e2e8f0;line-height:1.6">${description}</td></tr>
               <tr><td style="padding:8px 0;color:#64748b;font-size:13px">File</td><td style="padding:8px 0;color:white">${req.file ? req.file.originalname : 'None'}</td></tr>
@@ -120,8 +123,11 @@ router.post('/', requireAuth, uploadSingle, async (req, res) => {
   html: mailOptions.html
 });
 
-if (error) console.error('Email error:', JSON.stringify(error));
-else console.log('Email sent successfully!');
+if (error) {
+  console.error('Email error:', error);
+  return res.status(500).json({ message: 'Bug submitted, but failed to send notification email.' });
+}
+console.log('Email sent successfully!');
 
     res.status(201).json({ message: 'Bug submitted successfully.', bug });
  } catch (err) {
